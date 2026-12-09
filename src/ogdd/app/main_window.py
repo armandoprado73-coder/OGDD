@@ -55,7 +55,11 @@ from ogdd.articulator.occlusal_closure_controller import (
     OcclusalClosureController,
 )
 from ogdd.io.stl import STLReader
-from ogdd.geometry.mcd_axes import MCD_AXES_DESCRIPTION, anatomical_to_mcd
+from ogdd.geometry.mcd_axes import (
+    MCD_AXES_DESCRIPTION,
+    anatomical_to_mcd,
+    format_transverse_mcd,
+)
 from ogdd.registration.centric_relation_registration import (
     CentricRelationRegistration,
 )
@@ -1629,6 +1633,11 @@ class MainWindow(QMainWindow):
                 f"Cóndilo izquierdo — {np.linalg.norm(left_vector):.4f} mm",
                 self._format_diagnostic_vector(left_vector),
             ),
+            (
+                format_transverse_mcd(right_vector, left_vector),
+                "Transversal MCD: promedio bilateral de las componentes "
+                "con dirección; magnitud y lado del paciente.",
+            ),
         )
         for label, tooltip in entries:
             item = QTreeWidgetItem(section, [label])
@@ -1642,7 +1651,6 @@ class MainWindow(QMainWindow):
         vector = anatomical_to_mcd(vector)
         return (
             f"X {vector[0]:+.4f} mm | "
-            f"Y {vector[1]:+.4f} mm | "
             f"Z {vector[2]:+.4f} mm | {MCD_AXES_DESCRIPTION}"
         )
 
