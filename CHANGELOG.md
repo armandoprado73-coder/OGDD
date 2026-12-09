@@ -10,6 +10,27 @@ This project follows Semantic Versioning.
 
 ---
 
+# [0.1.0a3] - 2026-12-08
+
+## Changed
+
+- Present one MCD transverse Y result as magnitude and patient-side direction
+  in the diagnosis panel, result tree, PDF and CSV. Average the signed
+  transverse components of both condyles before taking the magnitude.
+- Keep sagittal X and vertical Z per condyle. CSV replaces right_y/left_y
+  with transverse_y_magnitude and transverse_y_direction and records the
+  bilateral aggregation method in its metadata.
+
+## Verified
+
+- Preserve stored anatomical vectors, rigid RC–MIC transforms, 3D distances
+  and registration errors.
+- Check the Balkwill–Bonwill plane angle and mesh/condyle distances during
+  hinge opening at multiple configured angles.
+- Retain two-page visual PDF reports and installer lifecycle checks.
+
+---
+
 # [0.1.0a2] - 2026-11-26
 
 ## Changed
