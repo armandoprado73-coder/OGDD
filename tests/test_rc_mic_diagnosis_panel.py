@@ -46,6 +46,7 @@ def test_panel_starts_protected(qt_application) -> None:
     assert panel.maxillary_seed_value.text() == "Pendiente"
     assert panel.mandibular_seed_value.text() == "Pendiente"
     assert panel.convergence_value.text() == "Pendiente"
+    assert panel.transverse_value.text() == "—"
     assert not panel.maxillary_seed_button.isEnabled()
     assert not panel.mandibular_seed_button.isEnabled()
     assert not panel.diagnose_button.isEnabled()
@@ -152,15 +153,16 @@ def test_panel_reports_registration_and_mcd_vectors(qt_application) -> None:
     assert panel.mandibular_rmse_value.text() == "0.002029 mm"
     assert panel.right_distance_value.text() == "0.4356 mm"
     assert panel.right_vector_value.text() == (
-        "X -0.2346  |  Y +0.1235  |  Z -0.3457 mm"
+        "X -0.2346  |  Z -0.3457 mm"
     )
     assert panel.left_distance_value.text() == "0.4157 mm"
     assert panel.left_vector_value.text() == (
-        "X +0.2222  |  Y -0.1111  |  Z +0.3333 mm"
+        "X +0.2222  |  Z +0.3333 mm"
     )
+    assert panel.transverse_value.text() == "Y 0.0062 mm | derecha"
     assert "MCD (AD2)" in panel.state_label.text()
     assert "+X anterior" in panel.state_label.text()
-    assert "+Y derecha" in panel.state_label.text()
+    assert "promedio bilateral" in panel.state_label.text()
     assert "+Z inferior" in panel.state_label.text()
     assert panel.view_rc_button.isEnabled()
     assert panel.view_mic_button.isEnabled()
@@ -213,5 +215,6 @@ def test_reset_discards_seeds_and_results(qt_application) -> None:
     assert panel.convergence_value.text() == "Pendiente"
     assert panel.right_distance_value.text() == "—"
     assert panel.left_distance_value.text() == "—"
+    assert panel.transverse_value.text() == "—"
     assert not panel.diagnose_button.isEnabled()
     assert not panel.reset_button.isEnabled()

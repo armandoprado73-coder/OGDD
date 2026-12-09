@@ -10,6 +10,8 @@ from ogdd.anatomy.mandibular_assembly import (
     MandibularPosition,
 )
 from ogdd.mesh import Mesh
+from ogdd.articulator.bonwill_builder import BonwillBuilder
+from ogdd.articulator.configuration import ArticulatorConfiguration
 
 
 @pytest.fixture
@@ -222,3 +224,52 @@ def test_negative_opening_angle_is_rejected(
         mandibular_assembly.position_at(
             angle_degrees=-1.0,
         )
+
+
+@pytest.mark.parametrize("balkwill_angle", [22.0, 25.0, 30.0])
+@pytest.mark.parametrize("opening", [0.0, 0.1, 5.0, 30.0])
+def test_opening_preserves_balkwill_bonwill_angle_and_mesh_attachment(
+    mandibular_assembly, balkwill_angle, opening,
+):
+    balkwill = mandibular_assembly.balkwill
+    bonwill = BonwillBuilder.build(
+        coordinate_system=balkwill.coordinate_system,
+        dental_midline=balkwill.dental_midline,
+        configuration=ArticulatorConfiguration(
+            balkwill_angle_degrees=balkwill_angle,
+        ),
+    )
+    assembly = MandibularAssembly(
+        mesh=mandibular_assembly.mesh,
+        balkwill=balkwill,
+        bonwill=bonwill,
+        hinge_axis=HingeAxis(
+            left_condyle=bonwill.left_condyle,
+            right_condyle=bonwill.right_condyle,
+        ),
+    )
+    original = assembly.mesh.vertices.copy()
+    initial_angle = balkwill.plane.angle_to(bonwill.plane)
+    assert initial_angle == pytest.approx(balkwill_angle)
+
+    position = assembly.position_at(opening)
+    assert position.balkwill.plane.angle_to(position.bonwill.plane) == (
+        pytest.approx(initial_angle)
+    )
+    np.testing.assert_allclose(
+        position.mesh.vertices[:3],
+        [position.balkwill.left_posterior.point,
+         position.balkwill.right_posterior.point,
+         position.balkwill.dental_midline.point],
+        atol=1e-10,
+    )
+    for condyle in ("right_condyle", "left_condyle"):
+        initial_distances = np.linalg.norm(
+            original - getattr(bonwill, condyle).point, axis=1,
+        )
+        moved_distances = np.linalg.norm(
+            position.mesh.vertices - getattr(position.bonwill, condyle).point,
+            axis=1,
+        )
+        np.testing.assert_allclose(moved_distances, initial_distances, atol=1e-10)
+    np.testing.assert_array_equal(assembly.mesh.vertices, original)

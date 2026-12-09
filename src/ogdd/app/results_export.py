@@ -9,7 +9,12 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from ogdd.geometry.mcd_axes import MCD_AXES_DESCRIPTION, anatomical_to_mcd
+from ogdd.geometry.mcd_axes import (
+    MCD_AXES_DESCRIPTION,
+    anatomical_to_mcd,
+    bilateral_transverse_mcd,
+    format_transverse_mcd,
+)
 
 from PySide6.QtCore import QMarginsF, QSizeF, QUrl
 from PySide6.QtGui import (
@@ -64,7 +69,11 @@ class ResultsExporter:
             ("study", "generated_at_utc", snapshot.generated_at_utc, ""),
             ("axes", "convention", "AD2_MCD", ""),
             ("axes", "positive_x", "anterior", ""),
-            ("axes", "positive_y", "patient right", ""),
+            (
+                "axes", "transverse_representation",
+                "magnitude_and_patient_direction", "",
+            ),
+            ("axes", "transverse_aggregation", "bilateral_signed_mean", ""),
             ("axes", "positive_z", "inferior", ""),
         ]
         for key, value in sorted(snapshot.source_files.items()):
@@ -168,7 +177,6 @@ class ResultsExporter:
                 rows.extend(
                     [
                         ("rc_mic", f"{side}_x", vector[0], "mm"),
-                        ("rc_mic", f"{side}_y", vector[1], "mm"),
                         ("rc_mic", f"{side}_z", vector[2], "mm"),
                         (
                             "rc_mic",
@@ -178,6 +186,13 @@ class ResultsExporter:
                         ),
                     ]
                 )
+            magnitude, direction = bilateral_transverse_mcd(
+                diagnosis["right_vector_mm"], diagnosis["left_vector_mm"],
+            )
+            rows.extend([
+                ("rc_mic", "transverse_y_magnitude", magnitude, "mm"),
+                ("rc_mic", "transverse_y_direction", direction, ""),
+            ])
         return rows
 
     @staticmethod
@@ -361,6 +376,10 @@ class ResultsExporter:
                                 left,
                                 diagnosis["left_distance_mm"],
                             ),
+                        ),
+                        (
+                            "Y transversal (promedio bilateral)",
+                            format_transverse_mcd(right, left),
                         ),
                     ],
                 )
@@ -589,6 +608,6 @@ class ResultsExporter:
     def _vector_text(vector: list[float], distance: float) -> str:
         vector = anatomical_to_mcd(vector)
         return (
-            f"X {vector[0]:+.4f} mm, Y {vector[1]:+.4f} mm, "
+            f"X {vector[0]:+.4f} mm, "
             f"Z {vector[2]:+.4f} mm; magnitud {distance:.4f} mm"
         )

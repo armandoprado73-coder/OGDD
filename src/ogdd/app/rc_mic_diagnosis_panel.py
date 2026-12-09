@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import numpy as np
-from ogdd.geometry.mcd_axes import MCD_AXES_DESCRIPTION, anatomical_to_mcd
+from ogdd.geometry.mcd_axes import (
+    MCD_AXES_DESCRIPTION,
+    anatomical_to_mcd,
+    format_transverse_mcd,
+)
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -116,9 +120,15 @@ class RcMicDiagnosisPanel(QWidget):
         self.maxillary_rmse_value = QLabel("—")
         self.mandibular_rmse_value = QLabel("—")
         self.right_distance_value = QLabel("—")
-        self.right_vector_value = QLabel("X —  |  Y —  |  Z —")
+        self.right_vector_value = QLabel("X —  |  Z —")
         self.left_distance_value = QLabel("—")
-        self.left_vector_value = QLabel("X —  |  Y —  |  Z —")
+        self.left_vector_value = QLabel("X —  |  Z —")
+        self.transverse_value = QLabel("—")
+        self.transverse_value.setWordWrap(True)
+        self.transverse_value.setToolTip(
+            "Promedio de las componentes transversales de ambos cóndilos, "
+            "conservando su dirección antes de calcular la magnitud."
+        )
         self.right_vector_value.setWordWrap(True)
         self.left_vector_value.setWordWrap(True)
 
@@ -131,6 +141,9 @@ class RcMicDiagnosisPanel(QWidget):
         results_form.addRow("Vector derecho", self.right_vector_value)
         results_form.addRow("Cóndilo izquierdo", self.left_distance_value)
         results_form.addRow("Vector izquierdo", self.left_vector_value)
+        results_form.addRow(
+            "Y transversal (promedio bilateral)", self.transverse_value,
+        )
 
         comparison_title = QLabel("Comparación visual RC–MIC")
         comparison_title.setStyleSheet(
@@ -318,6 +331,9 @@ class RcMicDiagnosisPanel(QWidget):
             f"{np.linalg.norm(left_vector):.4f} mm"
         )
         self.left_vector_value.setText(self._format_vector(left_vector))
+        self.transverse_value.setText(
+            format_transverse_mcd(right_vector, left_vector),
+        )
         self.state_label.setText(
             "Diagnóstico RC → MIC. " + MCD_AXES_DESCRIPTION
         )
@@ -358,9 +374,10 @@ class RcMicDiagnosisPanel(QWidget):
         self.maxillary_rmse_value.setText("—")
         self.mandibular_rmse_value.setText("—")
         self.right_distance_value.setText("—")
-        self.right_vector_value.setText("X —  |  Y —  |  Z —")
+        self.right_vector_value.setText("X —  |  Z —")
         self.left_distance_value.setText("—")
-        self.left_vector_value.setText("X —  |  Y —  |  Z —")
+        self.left_vector_value.setText("X —  |  Z —")
+        self.transverse_value.setText("—")
 
     @property
     def diagnostic_view(self) -> str:
@@ -390,7 +407,6 @@ class RcMicDiagnosisPanel(QWidget):
         vector = anatomical_to_mcd(vector)
         return (
             f"X {vector[0]:+.4f}  |  "
-            f"Y {vector[1]:+.4f}  |  "
             f"Z {vector[2]:+.4f} mm"
         )
 

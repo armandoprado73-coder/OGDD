@@ -12,6 +12,15 @@ from ogdd.app.application import headless_startup_check_enabled
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_package_and_installer_versions_match() -> None:
+    from ogdd import __version__
+
+    with (PROJECT_ROOT / "pyproject.toml").open("rb") as pyproject:
+        configuration = tomllib.load(pyproject)
+
+    assert __version__ == configuration["project"]["version"]
+
+
 def test_installer_sources_are_present() -> None:
     expected = (
         "src/ogdd/app/assets/ogdd-logo.png",

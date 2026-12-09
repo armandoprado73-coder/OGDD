@@ -71,7 +71,8 @@ def test_csv_rows_identify_mcd_axes(snapshot) -> None:
 
     assert ("axes", "convention", "AD2_MCD", "") in rows
     assert ("axes", "positive_x", "anterior", "") in rows
-    assert ("axes", "positive_y", "patient right", "") in rows
+    assert ("axes", "transverse_representation", "magnitude_and_patient_direction", "") in rows
+    assert ("axes", "transverse_aggregation", "bilateral_signed_mean", "") in rows
     assert ("axes", "positive_z", "inferior", "") in rows
 
 
@@ -107,9 +108,10 @@ def test_pdf_html_escapes_study_name_and_lists_diagnosis(snapshot) -> None:
 
     assert "Paciente &lt;A&amp;B&gt;" in html
     assert "Diagnóstico RC - MIC" in html
-    assert "X -0.2000 mm, Y +0.1000 mm, Z -0.3000 mm" in html
-    assert "X +0.5000 mm, Y -0.4000 mm, Z +0.6000 mm" in html
-    assert "+X anterior, +Y derecha del paciente, +Z inferior" in html
+    assert "X -0.2000 mm, Z -0.3000 mm" in html
+    assert "X +0.5000 mm, Z +0.6000 mm" in html
+    assert "Y 0.1500 mm | izquierda" in html
+    assert "+X anterior, +Z inferior" in html
     assert "RMSE mandibular" in html
 
 
@@ -126,13 +128,39 @@ def test_exports_convert_each_time_without_mutating_stored_vectors(snapshot):
 def test_csv_and_pdf_share_mcd_components_and_keep_magnitudes(snapshot):
     rows = {(section, metric): value for section, metric, value, _
             in ResultsExporter.csv_rows(snapshot)}
-    for side, expected in (("right", [-0.2, 0.1, -0.3]),
-                           ("left", [0.5, -0.4, 0.6])):
+    for side, expected in (("right", [-0.2, -0.3]),
+                           ("left", [0.5, 0.6])):
         assert [rows[("rc_mic", f"{side}_{axis}")]
-                for axis in "xyz"] == expected
+                for axis in "xz"] == expected
+        assert ("rc_mic", f"{side}_y") not in rows
         assert rows[("rc_mic", f"{side}_distance")] == (
             snapshot.rc_mic[f"{side}_distance_mm"]
         )
+    assert rows[("rc_mic", "transverse_y_magnitude")] == pytest.approx(0.15)
+    assert rows[("rc_mic", "transverse_y_direction")] == "left"
+
+
+@pytest.mark.parametrize("right_x, left_x, magnitude, direction, text", [
+    (2, 4, 3, "right", "derecha"),
+    (2, -4, 1, "left", "izquierda"),
+    (2, -2, 0, "none", "sin desplazamiento"),
+])
+def test_pdf_and_csv_share_one_bilateral_transverse_result(
+    snapshot, right_x, left_x, magnitude, direction, text,
+):
+    diagnosis = dict(snapshot.rc_mic)
+    diagnosis.update(right_vector_mm=[right_x, 0, 0],
+                     left_vector_mm=[left_x, 0, 0])
+    snapshot = replace(snapshot, rc_mic=diagnosis)
+    rows = {(section, metric): value for section, metric, value, _
+            in ResultsExporter.csv_rows(snapshot)}
+    assert rows[("rc_mic", "transverse_y_magnitude")] == magnitude
+    assert rows[("rc_mic", "transverse_y_direction")] == direction
+    html = ResultsExporter.pdf_html(snapshot)
+    assert f"Y {magnitude:.4f} mm | {text}" in html
+    assert html.count("Y transversal (promedio bilateral)") == 1
+    assert ("rc_mic", "right_y") not in rows
+    assert ("rc_mic", "left_y") not in rows
 
 
 def test_pdf_export_creates_valid_pdf_header(
